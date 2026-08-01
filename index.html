@@ -841,6 +841,17 @@ body {
   .modal-spacer  { display: none; }
   .modal-save    { margin-left: auto; }
 
+  /* Top-align the popup and let it scroll, so the notes field stays
+     above the on-screen keyboard instead of hiding behind it. */
+  #day-overlay {
+    align-items: flex-start;
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+
+  /* 16px minimum prevents iOS Safari from auto-zooming on focus. */
+  .day-modal textarea { font-size: 16px; }
+
   .app-footer { flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 16px; }
 }
 </style>
@@ -1041,7 +1052,7 @@ body {
     <div id="sheet-nav" aria-label="Sheet navigation"></div>
     <!-- ── PREVIEW ── -->
     <main id="preview"></main>
-    <footer class="app-footer"><span>Latest update: June 2026</span><span><a href="about.html">Why Friiiigo?</a> &nbsp;·&nbsp; Made with &#9829; by <a href="https://www.linkedin.com/in/barbara-marcantonio-97680938/" target="_blank" rel="noopener">Babi</a> &amp; her robot friends.</span></footer>
+    <footer class="app-footer"><span>Latest update: August 2026</span><span><a href="about.html">Why Friiiigo?</a> &nbsp;·&nbsp; Made with &#9829; by <a href="https://www.linkedin.com/in/barbara-marcantonio-97680938/" target="_blank" rel="noopener">Babi</a> &amp; her robot friends.</span></footer>
   </div>
 
 </div>
@@ -1773,6 +1784,14 @@ function setupControls() {
   document.getElementById('day-note-input').addEventListener('keydown', function(e) {
     if (e.key==='Enter'&&(e.ctrlKey||e.metaKey)) saveDay();
     if (e.key==='Escape') closeDay();
+  });
+  /* When the keyboard opens on mobile, make sure the notes field
+     scrolls into the visible area rather than sitting behind it. */
+  document.getElementById('day-note-input').addEventListener('focus', function() {
+    setTimeout(function() {
+      document.getElementById('day-note-input')
+        .scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 300);
   });
 
   window.addEventListener('resize', function(){render();});
