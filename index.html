@@ -1310,6 +1310,19 @@ function updatePrintCSS() {
    sheet into a correctly-sized PDF (size + orientation baked in) so the output
    always matches the on-screen preview, on any device. */
 function triggerPrint() {
+  // Desktop browsers honour the @page size/orientation descriptor, so the
+  // native print dialog handles landscape + A4 + fit-to-page correctly.
+  // Print directly and skip the PDF/download step. Only mobile needs the
+  // rasterised-PDF workaround below, because mobile print pipelines ignore
+  // @page and crop the calendar.
+  var isMobile = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  if (!isMobile) {
+    updatePrintCSS();
+    try { window.print(); }
+    catch (e) { alert("Your browser blocked printing. Use your browser menu (File → Print) to print this calendar."); }
+    return;
+  }
+
   // Open a tab synchronously, inside the tap gesture, so mobile popup blockers
   // don't kill it during the async render. Redirect it to the PDF when ready.
   var win = null;
