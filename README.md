@@ -4,7 +4,7 @@
 
 ## 👉 Open the app
 
-### **[https://grarighe.github.io](https://grarighe.github.io)**
+### **[https://grarighe.github.io/friiiigo/](https://grarighe.github.io/friiiigo/)**
 
 That link is the live web app. Click it to start building and printing your calendar. No install, no sign-up.
 
