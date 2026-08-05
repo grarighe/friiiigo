@@ -40,7 +40,7 @@ python3 -m http.server   # then visit http://localhost:8000
 
 ## Deploying
 
-The site is hosted on GitHub Pages from this repository. Pushing to the default branch publishes the changes to [https://grarighe.github.io](https://grarighe.github.io) within a minute or two.
+The site is hosted on GitHub Pages from this repository. Pushing to the default branch publishes the changes within a minute or two.
 
 ---
 
