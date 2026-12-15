@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Friiiigo</title>
 
 <!-- SEO -->
@@ -320,6 +320,13 @@ body {
   justify-content: center;
 }
 
+/* View row: invisible to layout on desktop, one row on phones */
+.view-row { display: contents; }
+
+/* Print settings group: invisible to layout on desktop, collapsible on phones */
+.opts-toggle { display: none; }
+.opts-body { display: contents; }
+
 /* Ctrl row: stacks its two sections with the same gap as the sidebar */
 .ctrl-row {
   display: flex;
@@ -351,6 +358,8 @@ body {
   flex-shrink: 0;
 }
 .print-btn:hover { opacity: 0.9; box-shadow: 0 6px 20px rgba(62,30,8,0.36); }
+/* Wrapper only matters on phones (pinned bar); elsewhere it is invisible to layout */
+.print-bar { display: contents; }
 
 /* ── DATE PICKER POPUP ────────────────────────────────────── */
 #date-picker-wrap { position: relative; }
@@ -793,8 +802,36 @@ body {
      they stack normally in the sidebar flow (same as all other controls) */
   .ctrl-row { display: contents; }
 
+  /* View switch and Weeks/Months counter side by side to save height */
+  .view-row { display: flex; align-items: flex-end; gap: var(--sp-md); }
+  #group-view { flex: 1; }
+  #group-weeks, #group-months { flex: none; }
+
+  /* 44px tap targets on phones */
+  .seg { height: 44px; }
+  .stepper { gap: var(--sp-xs); }
+  .stepper-btn { width: 44px; height: 44px; }
+  .stepper-val { height: 44px; min-width: 36px; }
+
+  /* Collapsible print settings: a section heading with a chevron */
+  .opts-toggle {
+    display: flex; align-items: center; gap: var(--sp-xs);
+    width: 100%; min-height: 52px; padding: var(--sp-xs) 0; margin: 0;
+    background: none; border: none; cursor: pointer; text-align: left;
+    font-family: 'Inter', sans-serif; color: var(--text-label);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .opts-toggle:focus-visible { outline: 2px solid var(--btn-bg); outline-offset: 2px; border-radius: 4px; }
+  .opts-summary { display: none; }
+  .opts-title { font-size: 16px; font-weight: 500; color: var(--text-label); }
+  .opts-chev { flex: none; color: var(--text-label); transition: transform 0.2s; }
+  .opts-toggle[aria-expanded="true"] .opts-chev { transform: rotate(180deg); }
+  .opts-body { display: none; flex-direction: column; gap: var(--sp-lg); }
+  .opts-body.open { display: flex; }
+
   /* Seg buttons can shrink a bit */
-  .seg { font-size: 12px; padding: 0 var(--sp-xs); }
+  .seg { font-size: 16px; padding: 0 var(--sp-sm); }
+  .stepper-val { font-size: 17px; }
 
   /* Preview: block layout, minimal padding so sheet fills the width. */
   #preview {
@@ -818,7 +855,7 @@ body {
     text-align: center;
     font-size: 11px;
     color: var(--text-microcopy);
-    padding: 8px 0 4px;
+    padding: 0 0 10px;
   }
 
   /* Tap active state */
@@ -853,7 +890,39 @@ body {
   .day-modal textarea { font-size: 16px; }
 
   .app-footer { flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 16px; }
+
+  /* Print button stays pinned to the bottom of the screen on phones, so it
+     is always one tap away instead of hidden under the settings. */
+  .print-bar {
+    display: block;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 150;
+    background: var(--brand-paper);
+    border-top: 1px solid rgba(62,30,8,0.10);
+    box-shadow: 0 -4px 16px rgba(62,30,8,0.10);
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  /* Dropdown fields match the switches' height and text size on phones */
+  .field-pill { height: 52px; }
+  .field-pill .field-text { font-size: 16px; }
+  /* No separator lines on phones: the sidebar gap keeps groups apart */
+  #sidebar .divider { display: none; }
+  /* More breathing room between label + field groups on phones */
+  #sidebar { gap: 24px; }
+  .opts-body { gap: 24px; }
+  .opts-toggle { padding: 0; margin: -4px 0; }
+  /* Match the switch labels on phones */
+  .print-bar .print-btn { font-size: 16px; }
+  /* Leave room under the footer so the pinned button never covers it */
+  #app { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 }
+/* Very narrow phones: the counter drops under the View switch so nothing gets cut off */
+@media (max-width: 350px) {
+  .view-row { flex-wrap: wrap; }
+}
+@media print { .print-bar, .print-btn, .tap-hint { display: none !important; } }
+.print-btn[disabled] { opacity: 0.7; cursor: progress; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -881,7 +950,7 @@ body {
 
     <!-- Language -->
     <div class="ctrl-section">
-      <span class="ctrl-label">Language</span>
+      <span class="ctrl-label">Calendar language</span>
       <div id="lang-picker-wrap">
         <div class="field-pill" id="lang-field" tabindex="0" role="button" aria-expanded="false">
           <span class="field-text" id="lang-display">🇬🇧 English (UK)</span>
@@ -956,8 +1025,10 @@ body {
       </div>
     </div>
 
+    <!-- View + Weeks/Months counter share one row on phones -->
+    <div class="view-row">
     <!-- View -->
-    <div class="ctrl-section">
+    <div class="ctrl-section" id="group-view">
       <span class="ctrl-label">View</span>
       <div class="seg-group">
         <button class="seg"    data-view="weekly">Weekly</button>
@@ -1005,6 +1076,17 @@ body {
       </div>
     </div>
 
+    </div><!-- /.view-row -->
+
+    <!-- Print settings: always open on desktop, collapsible on phones -->
+    <button type="button" class="opts-toggle" id="opts-toggle" aria-expanded="false" aria-controls="opts-body">
+      <span class="opts-title">Print settings</span><span class="opts-summary" id="opts-summary"></span>
+      <div class="chevron opts-chev">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </button>
+    <div class="opts-body" id="opts-body">
+
     <!-- Week starts (hidden in weekly view) -->
     <div class="ctrl-section" id="group-weekstart">
       <span class="ctrl-label">Week Starts</span>
@@ -1034,17 +1116,18 @@ body {
         </div>
       </div>
     </div>
+    </div><!-- /.opts-body -->
 
     <div class="spacer"></div>
 
-    <button class="print-btn" onclick="triggerPrint()">
+    <div class="print-bar"><button class="print-btn" id="print-btn" onclick="triggerPrint()">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="6 9 6 2 18 2 18 9"/>
         <path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/>
         <rect x="6" y="14" width="12" height="8"/>
       </svg>
-      Print Calendar
-    </button>
+      <span id="print-label">Print Calendar</span>
+    </button></div>
 
   </aside>
 
@@ -1052,7 +1135,7 @@ body {
     <div id="sheet-nav" aria-label="Sheet navigation"></div>
     <!-- ── PREVIEW ── -->
     <main id="preview"></main>
-    <footer class="app-footer"><span>Latest update: August 2026</span><span><a href="about.html">Why Friiiigo?</a> &nbsp;·&nbsp; Made with &#9829; by <a href="https://www.linkedin.com/in/barbara-marcantonio-97680938/" target="_blank" rel="noopener">Babi</a> &amp; her robot friends.</span></footer>
+    <footer class="app-footer"><span>Latest update: December 2026</span><span><a href="about.html">Why Friiiigo?</a> &nbsp;·&nbsp; Made with &#9829; by <a href="https://www.linkedin.com/in/barbara-marcantonio-97680938/" target="_blank" rel="noopener">Babi</a> &amp; her robot friends.</span></footer>
   </div>
 
 </div>
@@ -1300,31 +1383,127 @@ function paperDims() {
 }
 
 /* ── PRINT ─────────────────────────────────────────────────── */
+/* Device detection for printing.
+   - Desktop: native print dialog, honours @page size/orientation.
+   - Android: Chrome's print dialog also honours @page size/orientation, but
+     the sheet must be sized in real paper units (not screen height) or it crops.
+   - iPhone/iPad: Safari ignores @page size, so we build a PDF (size and
+     orientation baked in) and hand it to the share sheet, which has Print. */
+function isTouchDevice() { return window.matchMedia('(hover: none) and (pointer: coarse)').matches; }
+function isAndroid() { return /Android/i.test(navigator.userAgent); }
+function canSharePdf() {
+  try {
+    return !!(navigator.canShare && navigator.share &&
+      navigator.canShare({ files: [new File(['x'], 'friiiigo-calendar.pdf', { type: 'application/pdf' })] }));
+  } catch (e) { return false; }
+}
+
+var PAPER_MM = { A4: [210, 297], Letter: [215.9, 279.4] };
+var PRINT_MARGIN_MM = 8;
+
 function updatePrintCSS() {
   var s=document.getElementById('_pcss');
   if (!s) { s=document.createElement('style'); s.id='_pcss'; document.head.appendChild(s); }
-  s.textContent='@media print{@page{size:'+(S.pageSize==='A4'?'A4':'letter')+' '+S.orientation+';margin:8mm;}}';
-}
-/* Mobile browsers ignore the @page size descriptor, so window.print() can't
-   guarantee the chosen paper size / orientation. Instead we rasterise each
-   sheet into a correctly-sized PDF (size + orientation baked in) so the output
-   always matches the on-screen preview, on any device. */
-function triggerPrint() {
-  // Desktop browsers honour the @page size/orientation descriptor, so the
-  // native print dialog handles landscape + A4 + fit-to-page correctly.
-  // Print directly and skip the PDF/download step. Only mobile needs the
-  // rasterised-PDF workaround below, because mobile print pipelines ignore
-  // @page and crop the calendar.
-  var isMobile = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
-  if (!isMobile) {
-    updatePrintCSS();
-    try { window.print(); }
-    catch (e) { alert("Your browser blocked printing. Use your browser menu (File → Print) to print this calendar."); }
-    return;
+  var css='@media print{@page{size:'+(S.pageSize==='A4'?'A4':'letter')+' '+S.orientation+';margin:'+PRINT_MARGIN_MM+'mm;}';
+  if (isTouchDevice()) {
+    /* Phones: size each sheet from the real printable area in mm, keeping the
+       same reference layout as the preview and PDF, so the calendar looks
+       identical on paper and always fits on one page. */
+    var d = PAPER_MM[S.pageSize==='A4'?'A4':'Letter'];
+    var land = S.orientation==='landscape';
+    var pw = (land?d[1]:d[0]) - 2*PRINT_MARGIN_MM;
+    var ph = (land?d[0]:d[1]) - 2*PRINT_MARGIN_MM;
+    var px = 96/25.4;
+    var dims = sheetDims();
+    var z = Math.min(pw*px/dims.w, ph*px/dims.h) * 0.98;
+    css += '.paper-sheet{width:'+dims.w+'px !important;height:'+dims.h+'px !important;'
+         + 'zoom:'+z.toFixed(4)+' !important;margin:0 auto !important;}'
+         + '.cal-page{height:100% !important;}'
+         + '#app{padding-bottom:0 !important;}';
   }
+  s.textContent=css+'}';
+}
 
-  // Open a tab synchronously, inside the tap gesture, so mobile popup blockers
-  // don't kill it during the async render. Redirect it to the PDF when ready.
+/* The sheet's reference (un-zoomed) size, as used by the preview. */
+function sheetDims() {
+  var sh = document.querySelector('#preview .paper-sheet');
+  var land = S.orientation==='landscape';
+  var a4 = S.pageSize==='A4';
+  var ratio = a4 ? (land?297/210:210/297) : (land?11/8.5:8.5/11);
+  var w = sh ? parseFloat(sh.style.width) : (land?840:540);
+  var h = sh ? parseFloat(sh.style.height) : Math.round(w/ratio);
+  return { w: w, h: h };
+}
+
+function nativePrint(menuHint) {
+  updatePrintCSS();
+  try { window.print(); }
+  catch (e) { alert("Your browser blocked printing. Use your browser menu (" + menuHint + ") to print this calendar."); }
+}
+
+var printBusy = false;
+var readyPdf = null;   // PDF built but waiting for a second tap (share needs a fresh tap)
+var readyKey = null;
+
+function printState() { return JSON.stringify([S.orientation, S.pageSize, document.getElementById('preview').innerHTML.length]); }
+
+function setPrintLabel(text, busy) {
+  var b = document.getElementById('print-btn');
+  var l = document.getElementById('print-label');
+  if (l) l.textContent = text;
+  if (b) { if (busy) b.setAttribute('disabled', ''); else b.removeAttribute('disabled'); }
+}
+function resetPrintButton() { readyPdf = null; readyKey = null; setPrintLabel('Print Calendar', false); }
+
+function triggerPrint() {
+  if (printBusy) return;
+
+  // Desktop and Android: the browser's own print dialog, one tap.
+  if (!isTouchDevice()) { nativePrint('File → Print'); return; }
+  if (isAndroid())      { nativePrint('⋮ → Share → Print'); return; }
+
+  // iPhone/iPad (and other touch browsers): share the PDF so Print is one tap away.
+  if (canSharePdf()) { sharePdfFlow(); return; }
+
+  // Fallback: open the PDF itself in a new tab, where Share → Print works.
+  openPdfFlow();
+}
+
+function sharePdfFlow() {
+  // A PDF built on a previous tap is ready: share it straight from this tap.
+  if (readyPdf && readyKey === printState()) { var f = readyPdf; resetPrintButton(); sharePdf(f); return; }
+  if (!librariesReady()) { nativePrint('Share → Print'); return; }
+
+  printBusy = true;
+  setPrintLabel('Preparing your calendar…', true);
+  buildCalendarPDF().then(function (doc) {
+    printBusy = false;
+    var file = new File([doc.output('blob')], 'friiiigo-calendar.pdf', { type: 'application/pdf' });
+    // Try sharing right away. If the browser says the tap is too old,
+    // keep the PDF and ask for one more tap.
+    navigator.share({ files: [file], title: 'Friiiigo calendar' }).then(resetPrintButton, function (err) {
+      if (err && err.name === 'NotAllowedError') {
+        readyPdf = file; readyKey = printState();
+        setPrintLabel('Ready! Tap to print', false);
+      } else {
+        resetPrintButton();   // user closed the share sheet
+      }
+    });
+  }).catch(function (err) {
+    console.error(err);
+    printBusy = false; resetPrintButton();
+    nativePrint('Share → Print');
+  });
+}
+
+function sharePdf(file) {
+  navigator.share({ files: [file], title: 'Friiiigo calendar' }).catch(function () {});
+}
+
+function librariesReady() { return typeof html2canvas !== 'undefined' && !!window.jspdf; }
+
+function openPdfFlow() {
+  // Open the tab inside the tap so popup blockers allow it, then point it at the PDF.
   var win = null;
   try { win = window.open('', '_blank'); } catch (e) {}
   if (win) {
@@ -1334,64 +1513,23 @@ function triggerPrint() {
       + 'display:flex;align-items:center;justify-content:center;height:100vh;color:#5b3a1e">'
       + 'Preparing your calendar PDF…</body>');
   }
+  if (!librariesReady()) { if (win) win.close(); nativePrint('Share → Print'); return; }
 
-  if (typeof html2canvas === 'undefined' || !window.jspdf) {
-    // Libraries not ready — fall back to the native print dialog.
-    if (win) win.close();
-    updatePrintCSS();
-    try { window.print(); }
-    catch (e) { alert("Your browser blocked printing. Use your browser menu (Share → Print) to print this calendar."); }
-    return;
-  }
-
+  printBusy = true;
+  setPrintLabel('Preparing your calendar…', true);
   buildCalendarPDF().then(function (doc) {
+    printBusy = false; resetPrintButton();
     var url = doc.output('bloburl');
-    if (win) { showPdfPage(win, url); }
-    else { doc.save('friiiigo-calendar.pdf'); }   // popup was blocked: download instead
+    // Show the PDF itself (not a wrapper page), so the browser's
+    // Share → Print prints the PDF at its real size.
+    if (win) { win.location.href = url; }
+    else { doc.save('friiiigo-calendar.pdf'); }   // popup blocked: download instead
   }).catch(function (err) {
     console.error(err);
+    printBusy = false; resetPrintButton();
     if (win) win.close();
-    updatePrintCSS();
-    try { window.print(); } catch (e) {}
+    nativePrint('Share → Print');
   });
-}
-
-/* Show the finished PDF with a prominent download button and printing tips.
-   We don't drop the user straight into the browser's inline PDF viewer,
-   because its print step on mobile ignores the page's size/orientation.
-   Downloading and opening in a PDF/printer app prints correctly. */
-function showPdfPage(win, url) {
-  var land = S.orientation === 'landscape';
-  var size = S.pageSize === 'A4' ? 'A4' : 'Letter';
-  var orient = land ? 'Landscape' : 'Portrait';
-  var doc = win.document;
-  doc.open();
-  doc.write(
-    '<!doctype html><html><head><meta charset="utf-8">'
-    + '<meta name="viewport" content="width=device-width,initial-scale=1">'
-    + '<title>Your Friiiigo calendar</title><style>'
-    + 'body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#faf6ef;color:#3e1e08;'
-    + 'display:flex;flex-direction:column;align-items:center;min-height:100vh}'
-    + '.bar{width:100%;box-sizing:border-box;padding:18px 20px;background:#fff;border-bottom:1px solid #eadfce;'
-    + 'display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}'
-    + 'h1{font-size:18px;margin:0}'
-    + '.btn{display:inline-block;background:#6c4cff;color:#fff;text-decoration:none;font-weight:600;'
-    + 'padding:12px 22px;border-radius:12px;font-size:16px}'
-    + '.tip{font-size:13px;color:#6b5640;max-width:440px;line-height:1.5;margin:0}'
-    + '.tip b{color:#3e1e08}'
-    + 'iframe{flex:1;width:100%;border:0;background:#e9e2d6}'
-    + '</style></head><body>'
-    + '<div class="bar">'
-    + '<h1>Your calendar is ready</h1>'
-    + '<a class="btn" href="' + url + '" download="friiiigo-calendar.pdf">Download PDF</a>'
-    + '<p class="tip">Printing from a phone? Download the file and open it in your printer or PDF app, '
-    + 'then set <b>' + orient + '</b> orientation, <b>' + size + '</b> paper and <b>Fit to page</b>. '
-    + 'Printing directly from this preview can crop the page.</p>'
-    + '</div>'
-    + '<iframe src="' + url + '"></iframe>'
-    + '</body></html>'
-  );
-  doc.close();
 }
 
 function buildCalendarPDF() {
@@ -1424,7 +1562,7 @@ function buildCalendarPDF() {
         .then(function (canvas) {
           document.body.removeChild(clone);
           if (i > 0) doc.addPage(fmt, orient);
-          doc.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, pageW, pageH);
+          doc.addImage(canvas, 'PNG', 0, 0, pageW, pageH, undefined, 'FAST');  // lossless, but compressed: keeps the shared file small
         });
     });
   });
@@ -1442,6 +1580,8 @@ function makeCell(dk) {
 
 /* ── RENDER ────────────────────────────────────────────────── */
 function render() {
+  if (typeof updateOptsSummary==='function') updateOptsSummary();
+  if (typeof resetPrintButton==='function' && !printBusy) resetPrintButton();
   var preview=document.getElementById('preview');
   /* Measure BEFORE wiping content: clearing the preview can momentarily
      remove the page scrollbar, inflating clientWidth by ~15px and making
@@ -1809,7 +1949,7 @@ function setupControls() {
 
   window.addEventListener('resize', function(){render();});
 
-  /* Tap hint — mobile only, injected after last sheet */
+  /* Tap hint — mobile only, injected above the first sheet */
   function updateTapHint() {
     var existing = document.getElementById('tap-hint');
     if (existing) existing.remove();
@@ -1818,7 +1958,8 @@ function setupControls() {
       hint.id = 'tap-hint';
       hint.className = 'tap-hint';
       hint.textContent = '✏️ Tap any day to add a highlight or note';
-      document.getElementById('preview').appendChild(hint);
+      var pv = document.getElementById('preview');
+      pv.insertBefore(hint, pv.firstChild);   // above the calendar, so it's seen first
     }
   }
   var origRender = render;
@@ -1836,6 +1977,24 @@ function setActive(selector, btn) {
 /* ── INIT ──────────────────────────────────────────────────── */
 loadPersisted();
 setupControls();
+window.addEventListener('beforeprint', updatePrintCSS);
+
+/* Collapsible print settings on phones: summary shows the current choices */
+function updateOptsSummary() {
+  var el = document.getElementById('opts-summary');
+  if (!el) return;
+  var parts = [];
+  if (S.viewType !== 'weekly') parts.push(S.weekStartsMon ? 'Monday' : 'Sunday');
+  parts.push(S.orientation === 'portrait' ? 'Portrait' : 'Landscape');
+  parts.push(S.pageSize === 'Letter' ? 'Letter' : 'A4');
+  el.textContent = parts.join(' · ');
+}
+document.getElementById('opts-toggle').addEventListener('click', function () {
+  var open = this.getAttribute('aria-expanded') !== 'true';
+  this.setAttribute('aria-expanded', open);
+  document.getElementById('opts-body').classList.toggle('open', open);
+});
+updateOptsSummary();
 updatePrintCSS();
 render();
 </script>

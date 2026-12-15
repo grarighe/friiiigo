@@ -25,7 +25,8 @@ You can choose:
 ## How to print
 
 - **On a computer:** click **Print Calendar** and the browser's print dialog opens directly. Choose your printer and print.
-- **On a phone:** click **Print Calendar**, then **Download PDF**. Open the downloaded file in your printer or PDF app and set **Landscape**, **A4**, and **Fit to page**. Printing straight from the phone's inline preview can crop the page, so downloading first gives the best result.
+- **On iPhone or iPad:** tap **Print Calendar**, then **Print** in the share sheet. The PDF already has the right paper size and orientation, so there's nothing to set up.
+- **On Android:** tap **Print Calendar** and Chrome's print dialog opens with the right paper size and orientation. Choose your printer and print.
 
 ## Running it locally
 
